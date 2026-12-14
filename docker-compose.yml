@@ -58,6 +58,14 @@ services:
     networks:
       - smart-receipts-net
 
+  data-generator:
+    build: ./data-generator
+    container_name: simulator-tpv-bank
+    depends_on:
+      - kafka
+    networks:
+      - smart-receipts-net
+
 volumes:
   mongo_data:
 
