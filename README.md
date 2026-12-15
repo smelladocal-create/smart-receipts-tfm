@@ -24,4 +24,4 @@ Ejecutar en la raiz del proyecto:
 - `api-dashboard/`: capa analitica y exposicion de metricas PFM (en desarrollo)
 
 ## Estado
-- **PEC 3 (P3.2):** infraestructura contenerizada, topicos Kafka particionados y simulador multiorigen completados y validados; `matching-engine`, persistencia dual y `api-dashboard` en desarrollo para la PEC 4.
+- **PEC 3 (P3.2):** infraestructura contenerizada, topicos Kafka particionados y simulador multiorigen completados y validados; `matching-engine`, persistencia dual y `api-dashboard` en desarrollo.
