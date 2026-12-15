@@ -3,3 +3,7 @@ __pycache__/
 .env
 datalake-minio/*
 !datalake-minio/.gitkeep
+data/
+minio-data/
+mongo-data/
+!datalake-minio/README.md
