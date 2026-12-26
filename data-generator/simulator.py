@@ -114,7 +114,7 @@ def main():
                 envio = ahora + random.uniform(MIN_DELAY, MAX_DELAY)
                 heapq.heappush(pendientes, (envio, orden, cobro))
             publicar(producer, "ground-truth", clave, verdad)
-            siguiente += 1 / RATE
+            siguiente = max(siguiente + 1 / RATE, ahora - 1)
 
         while pendientes and pendientes[0][0] <= time.time():
             _, _, cobro = heapq.heappop(pendientes)
