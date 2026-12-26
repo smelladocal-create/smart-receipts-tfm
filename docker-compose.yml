@@ -19,6 +19,20 @@ services:
     networks:
       - smart-receipts-net
 
+  kafka-init:
+    image: apache/kafka:3.8.0
+    depends_on:
+      - kafka
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1; do sleep 2; done
+        for t in pos-receipts bank-transactions ground-truth; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $$t --partitions 3 --replication-factor 1
+        done
+    networks:
+      - smart-receipts-net
+
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     container_name: kafka-ui
@@ -46,6 +60,7 @@ services:
 
   minio:
     image: 11notes/minio:2025.10.15
+    command: "/mnt"
     container_name: cold-storage-minio
     ports:
       - "9000:9000"
@@ -54,7 +69,7 @@ services:
       MINIO_ROOT_USER: admin
       MINIO_ROOT_PASSWORD: password123
     volumes:
-      - ./datalake-minio:/minio/data
+      - minio_data:/mnt
     networks:
       - smart-receipts-net
 
@@ -62,12 +77,17 @@ services:
     build: ./data-generator
     container_name: simulator-tpv-bank
     depends_on:
-      - kafka
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      RATE: "0.67"
+      ORPHAN_RATE: "0.05"
     networks:
       - smart-receipts-net
 
 volumes:
   mongo_data:
+  minio_data:
 
 networks:
   smart-receipts-net:

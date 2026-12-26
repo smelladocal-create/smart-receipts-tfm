@@ -1,94 +1,129 @@
+"""Simulador de TPV y core bancario.
+
+Publica en tres tópicos:
+  pos-receipts       tiques del comercio
+  bank-transactions  cobros del banco (ISO 8583 simplificado, en JSON)
+  ground-truth       solución correcta, SOLO para evaluar (el motor no la lee)
+"""
+import heapq
 import json
-import time
+import os
 import random
-import threading
+import time
 import uuid
 from datetime import datetime, timezone
-from faker import Faker
+
 from confluent_kafka import Producer
-from catalog_llm import COMERCIOS_TPV, BANCOS_CORE, generar_cesta_compra
 
-fake = Faker("es_ES")
+from catalog_llm import BANCOS_CORE, COMERCIOS_TPV, generar_cesta_compra
 
-KAFKA_CONF = {"bootstrap.servers": "kafka:9092"}
-producer = Producer(KAFKA_CONF)
+BOOTSTRAP = os.getenv("BOOTSTRAP_SERVERS", "kafka:9092")
+RATE = float(os.getenv("RATE", "0.67"))              # compras por segundo
+ORPHAN_RATE = float(os.getenv("ORPHAN_RATE", "0.05"))  # mitad TPV, mitad banco
+MIN_DELAY = float(os.getenv("MIN_DELAY", "0.5"))
+MAX_DELAY = float(os.getenv("MAX_DELAY", "45"))
+NUM_CUSTOMERS = int(os.getenv("NUM_CUSTOMERS", "500"))
+SEED = int(os.getenv("SEED", "42"))
 
-def delivery_report(err, msg):
-    if err is not None:
-        print(f"[ERROR Kafka] {err}")
+random.seed(SEED)
 
-def enviar_pago_bancario_con_retardo(bank_tx, delay_sec):
-    time.sleep(delay_sec)
-    bank_tx["bank_emitted_at"] = datetime.now(timezone.utc).isoformat()
-    bank_tx["timestamp"] = time.time()
-    producer.produce(
-        topic="bank-transactions",
-        key=bank_tx["merchant_id"].encode("utf-8"),
-        value=json.dumps(bank_tx).encode("utf-8"),
-        callback=delivery_report
-    )
-    producer.flush()
-    print(f"[BANCO -> Kafka] {bank_tx['bank_id']} | Comercio: {bank_tx['merchant_id']} | Importe: {bank_tx['amount']}€ (retardo {delay_sec:.1f}s)")
+# Clientes fijos: permiten agregar el gasto por persona sin guardar el PAN
+CLIENTES = [
+    {
+        "card_token": f"CARD-{i:05d}",
+        "card_masked": f"4532********{random.randint(1000, 9999)}",
+        "bank_id": random.choice(BANCOS_CORE),
+    }
+    for i in range(1, NUM_CUSTOMERS + 1)
+]
 
-def bucle_simulacion():
-    print("Iniciando simulador multiorigen (75 TPVs + 8 Bancos) hacia Kafka...")
-    time.sleep(5)  # Espera inicial de cortesía para Kafka
+
+def nueva_compra():
+    """Devuelve (tique, cobro, verdad). En un huérfano falta tique o cobro."""
+    merchant_id = random.choice(COMERCIOS_TPV)
+    cliente = random.choice(CLIENTES)
+    items, total = generar_cesta_compra()
+    for item in items:
+        item.pop("sku", None)  # el normalizador debe deducirlo de la descripción
+
+    tique = {
+        "receipt_id": f"RCP-{uuid.uuid4().hex[:10].upper()}",
+        "merchant_id": merchant_id,
+        "terminal_id": f"TPV-{random.randint(1, 5)}",
+        "total_amount": total,
+        "currency": "EUR",
+        "items": items,
+    }
+    cobro = {
+        "mti": "0200",
+        "tx_id": f"TXN-{uuid.uuid4().hex[:12].upper()}",
+        "auth_code": f"{random.randint(100000, 999999)}",
+        "bank_id": cliente["bank_id"],
+        "merchant_id": merchant_id,
+        "card_token": cliente["card_token"],
+        "card_masked": cliente["card_masked"],
+        "amount": total,
+        "currency": "978",
+    }
+
+    tipo = "matched"
+    if random.random() < ORPHAN_RATE:
+        tipo = random.choice(["pos_only", "bank_only"])
+    if tipo == "pos_only":
+        cobro = None
+    elif tipo == "bank_only":
+        tique = None
+
+    verdad = {
+        "type": tipo,
+        "receipt_id": tique["receipt_id"] if tique else None,
+        "tx_id": cobro["tx_id"] if cobro else None,
+    }
+    return tique, cobro, verdad
+
+
+def publicar(producer, topic, key, evento):
+    producer.produce(topic, key=key.encode(), value=json.dumps(evento).encode())
+
+
+def sellar(evento, campo_iso):
+    """Marca el evento con la hora real de envío."""
+    ahora = time.time()
+    evento["timestamp"] = ahora
+    evento[campo_iso] = datetime.fromtimestamp(ahora, timezone.utc).isoformat()
+
+
+def main():
+    producer = Producer({"bootstrap.servers": BOOTSTRAP, "linger.ms": 5})
+    pendientes = []  # cola de cobros retrasados: (hora_envio, orden, cobro)
+    orden = 0
+    siguiente = time.time()
+    print(f"Simulador: {RATE} compras/s, huérfanos {ORPHAN_RATE:.0%}", flush=True)
 
     while True:
-        merchant_id = random.choice(COMERCIOS_TPV)
-        bank_id = random.choice(BANCOS_CORE)
-        items, total_amount = generar_cesta_compra()
-        now_ts = time.time()
-        now_iso = datetime.now(timezone.utc).isoformat()
-        card_pan_masked = f"4532********{random.randint(1000, 9999)}"
+        ahora = time.time()
 
-        # 1. Evento TPV (pos-receipts)
-        pos_event = {
-            "receipt_id": f"RCP-{uuid.uuid4().hex[:10].upper()}",
-            "merchant_id": merchant_id,
-            "terminal_id": f"TPV-{random.randint(1, 5)}",
-            "total_amount": total_amount,
-            "currency": "EUR",
-            "timestamp": now_ts,
-            "pos_emitted_at": now_iso,
-            "items": items
-        }
+        if ahora >= siguiente:
+            tique, cobro, verdad = nueva_compra()
+            clave = (tique or cobro)["merchant_id"]
+            if tique:
+                sellar(tique, "pos_emitted_at")
+                publicar(producer, "pos-receipts", clave, tique)
+            if cobro:
+                orden += 1
+                envio = ahora + random.uniform(MIN_DELAY, MAX_DELAY)
+                heapq.heappush(pendientes, (envio, orden, cobro))
+            publicar(producer, "ground-truth", clave, verdad)
+            siguiente += 1 / RATE
 
-        # 5% de ruido: eventos huérfanos (solo llega tíquet sin cobro o cobro sin tíquet)
-        es_huerfano = random.random() < 0.05
+        while pendientes and pendientes[0][0] <= time.time():
+            _, _, cobro = heapq.heappop(pendientes)
+            sellar(cobro, "bank_emitted_at")
+            publicar(producer, "bank-transactions", cobro["merchant_id"], cobro)
 
-        if not es_huerfano or random.random() < 0.5:
-            producer.produce(
-                topic="pos-receipts",
-                key=merchant_id.encode("utf-8"),
-                value=json.dumps(pos_event).encode("utf-8"),
-                callback=delivery_report
-            )
-            producer.flush()
-            print(f"[TPV -> Kafka]   {merchant_id} | Tíquet: {pos_event['receipt_id']} | Total: {total_amount}€ | Ítems: {len(items)}")
+        producer.poll(0)
+        time.sleep(0.005)
 
-        # 2. Evento Core Bancario (ISO 8583 simplificado -> bank-transactions)
-        if not es_huerfano:
-            bank_event = {
-                "mti": "0200",  # Financial Transaction Request (ISO 8583)
-                "tx_id": f"TXN-{uuid.uuid4().hex[:12].upper()}",
-                "auth_code": f"{random.randint(100000, 999999)}",
-                "bank_id": bank_id,
-                "merchant_id": merchant_id,
-                "card_masked": card_pan_masked,
-                "amount": total_amount,
-                "currency": "978"  # Código ISO 4217 para EUR
-            }
-            # Desfase temporal realista entre 0.5s y 45s
-            delay = random.uniform(0.5, 45.0)
-            threading.Thread(
-                target=enviar_pago_bancario_con_retardo,
-                args=(bank_event, delay),
-                daemon=True
-            ).start()
-
-        # Emitir una nueva compra cada 1.5 segundos
-        time.sleep(1.5)
 
 if __name__ == "__main__":
-    bucle_simulacion()
+    main()
