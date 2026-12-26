@@ -7,3 +7,6 @@ data/
 minio-data/
 mongo-data/
 !datalake-minio/README.md
+!datalake-minio/*.py
+!datalake-minio/Dockerfile
+!datalake-minio/requirements.txt

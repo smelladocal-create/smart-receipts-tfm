@@ -9,6 +9,7 @@ from confluent_kafka import Consumer, TopicPartition
 from pymongo import ASCENDING, MongoClient
 
 from matcher import TOPICS, Matcher
+from normalizer import normalizar_items
 
 BOOTSTRAP = os.getenv("BOOTSTRAP_SERVERS", "kafka:9092")
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongodb:27017")
@@ -52,7 +53,7 @@ def guardar_recibo(tique, cobro):
         "auth_code": cobro["auth_code"],
         "total_amount": tique["total_amount"],
         "currency": tique["currency"],
-        "items": tique["items"],
+        "items": normalizar_items(tique["items"]),
         "pos_ts": tique["timestamp"],
         "bank_ts": cobro["timestamp"],
         "delta_s": round(abs(cobro["timestamp"] - tique["timestamp"]), 3),

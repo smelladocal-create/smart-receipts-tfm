@@ -66,8 +66,8 @@ services:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: admin
-      MINIO_ROOT_PASSWORD: password123
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - minio_data:/mnt
     networks:
@@ -97,6 +97,20 @@ services:
     environment:
       WINDOW_SECONDS: "120"
       ORPHAN_RETENTION_DAYS: "30"
+    networks:
+      - smart-receipts-net
+
+  datalake-writer:
+    build: ./datalake-minio
+    container_name: datalake-writer
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      FLUSH_SECONDS: "60"
     networks:
       - smart-receipts-net
 
