@@ -85,6 +85,21 @@ services:
     networks:
       - smart-receipts-net
 
+  matching-engine:
+    build: ./matching-engine
+    container_name: matching-engine
+    restart: unless-stopped
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      mongodb:
+        condition: service_started
+    environment:
+      WINDOW_SECONDS: "120"
+      ORPHAN_RETENTION_DAYS: "30"
+    networks:
+      - smart-receipts-net
+
 volumes:
   mongo_data:
   minio_data:
