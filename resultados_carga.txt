@@ -1,0 +1,128 @@
+ Image smart-receipts-tfm-matching-engine Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 604B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 192B 0.2s done
+#2 DONE 0.5s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 1.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 6.72kB 0.1s done
+#5 DONE 0.3s
+
+#6 [1/5] FROM docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+#6 resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+#6 resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d 0.4s done
+#6 DONE 0.5s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt .
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [5/5] COPY . .
+#10 DONE 0.5s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 0.9s done
+#11 exporting manifest sha256:e9bc7b0eb3b4b1adb3b48ca92162c0f0b2cd907cbc3a5186f0fe2a49784ae709 0.2s done
+#11 exporting config sha256:ea5527b16674b660f9be3afc7ae3ed283c487b088a9304a48baf72ce97a15dae
+#11 exporting config sha256:ea5527b16674b660f9be3afc7ae3ed283c487b088a9304a48baf72ce97a15dae 0.1s done
+#11 exporting attestation manifest sha256:3b047f3e6f2efd5725e193556bf8b5e654b540f8dec5fc0914bee17fee1a21a3
+#11 exporting attestation manifest sha256:3b047f3e6f2efd5725e193556bf8b5e654b540f8dec5fc0914bee17fee1a21a3 0.2s done
+#11 exporting manifest list sha256:e6db0bfed81b0bd269cc596a54a813af6c192b9a22e033fa87d6bd553de4e9d9
+#11 exporting manifest list sha256:e6db0bfed81b0bd269cc596a54a813af6c192b9a22e033fa87d6bd553de4e9d9 0.1s done
+#11 naming to docker.io/library/smart-receipts-tfm-matching-engine:latest
+#11 naming to docker.io/library/smart-receipts-tfm-matching-engine:latest done
+#11 unpacking to docker.io/library/smart-receipts-tfm-matching-engine:latest
+#11 unpacking to docker.io/library/smart-receipts-tfm-matching-engine:latest 0.3s done
+#11 DONE 2.4s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.3s
+ Image smart-receipts-tfm-matching-engine Built 
+ Container kafka-broker Running 
+ Container hot-storage-mongo Running 
+ Container matching-engine Recreate 
+ Container matching-engine Recreated 
+ Container smart-receipts-tfm-kafka-init-1 Starting 
+ Container smart-receipts-tfm-kafka-init-1 Started 
+ Container smart-receipts-tfm-kafka-init-1 Waiting 
+ Container smart-receipts-tfm-kafka-init-1 Exited 
+ Container matching-engine Starting 
+ Container matching-engine Started 
+CPU: 4  Memoria: 7.7Gi
+
+=== ANTES (sin optimizar) 21:28 ===
+matching-engine CPU=14.10%
+hot-storage-mongo CPU=12.89%
+kafka-broker CPU=12.80%
+simulator-tpv-bank CPU=7.76%
+    recibos=1477 huérfanos=39 en_memoria=266 lote_medio=1.0 tiempo_mongo=18% tiempo_normalizar=9%
+  compras/s=10 escritos/s=9.5 p50=46.6ms p95=86.8ms p99=151.6ms n=1145
+matching-engine CPU=50.65%
+hot-storage-mongo CPU=23.51%
+kafka-broker CPU=42.13%
+simulator-tpv-bank CPU=12.03%
+    recibos=5452 huérfanos=374 en_memoria=693 lote_medio=1.0 tiempo_mongo=25% tiempo_normalizar=12%
+  compras/s=25 escritos/s=23.9 p50=32.7ms p95=80.8ms p99=207.9ms n=2875
+matching-engine CPU=94.87%
+hot-storage-mongo CPU=47.80%
+kafka-broker CPU=44.88%
+simulator-tpv-bank CPU=23.38%
+    recibos=13357 huérfanos=1179 en_memoria=1348 lote_medio=1.0 tiempo_mongo=50% tiempo_normalizar=25%
+  compras/s=50 escritos/s=48.0 p50=65.2ms p95=461.4ms p99=627ms n=5733
+
+=== DESPUÉS (optimizado) 21:40 ===
+matching-engine CPU=5.36%
+hot-storage-mongo CPU=6.67%
+kafka-broker CPU=11.79%
+simulator-tpv-bank CPU=8.69%
+    recibos=1516 huérfanos=1367 en_memoria=276 lote_medio=1.0 tiempo_mongo=7% tiempo_normalizar=0%
+  compras/s=10 escritos/s=9.6 p50=15.9ms p95=23.5ms p99=29.7ms n=1148
+matching-engine CPU=20.69%
+hot-storage-mongo CPU=28.83%
+kafka-broker CPU=29.96%
+simulator-tpv-bank CPU=11.41%
+    recibos=5295 huérfanos=1691 en_memoria=697 lote_medio=1.2 tiempo_mongo=28% tiempo_normalizar=0%
+  compras/s=25 escritos/s=24.0 p50=17.3ms p95=67.5ms p99=192.4ms n=2875
+matching-engine CPU=78.31%
+hot-storage-mongo CPU=73.18%
+kafka-broker CPU=97.40%
+simulator-tpv-bank CPU=40.81%
+    recibos=13261 huérfanos=2498 en_memoria=1360 lote_medio=1.5 tiempo_mongo=58% tiempo_normalizar=0%
+  compras/s=50 escritos/s=48.2 p50=77.8ms p95=978.1ms p99=1503.3ms n=5705
+matching-engine CPU=83.94%
+hot-storage-mongo CPU=72.92%
+kafka-broker CPU=107.63%
+simulator-tpv-bank CPU=37.23%
+    recibos=23565 huérfanos=4024 en_memoria=1907 lote_medio=1.9 tiempo_mongo=70% tiempo_normalizar=0%
+  compras/s=100 escritos/s=61.2 p50=50.8ms p95=269.8ms p99=647.8ms n=7281
+
+=== COMPROBACIÓN: precisión con caída del motor optimizado 21:57 ===
+  pares                 238
+  correctos             238
+  erroneos              0
+  sin_emparejar         0
+  huerfanos_reales      11
+  huerfanos_detectados  11
+  huerfanos_emparejados 0
+  recibos_generados     238
+  precision_%           100.0
+  cobertura_%           100.0
+
+=== FIN 22:08 ===
