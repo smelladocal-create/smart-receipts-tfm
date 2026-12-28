@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Receipts · Mis gastos</title>
+<style>
+:root{--fondo:#f6f6f4;--tarjeta:#fcfcfb;--tinta:#0b0b0b;--tinta2:#52514e;--linea:#e4e3de;--barra:#2a78d6}
+@media (prefers-color-scheme:dark){:root{--fondo:#111110;--tarjeta:#1a1a19;--tinta:#fff;--tinta2:#c3c2b7;--linea:#33332f;--barra:#3987e5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0 0 12px} h2{font-size:16px;margin:0 0 12px}
+section{background:var(--tarjeta);border:1px solid var(--linea);border-radius:10px;padding:16px;margin-top:16px;overflow-x:auto}
+select{font:inherit;padding:6px;border-radius:6px;background:var(--tarjeta);color:var(--tinta);border:1px solid var(--linea)}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cifra small{display:block;color:var(--tinta2)} .cifra b{font-size:26px}
+.fila{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;padding:4px 0}
+.pista{display:flex;align-items:center;gap:8px}
+.barra{height:14px;background:var(--barra);border-radius:0 4px 4px 0;min-width:2px}
+.fila:hover .barra{filter:brightness(1.2)}
+.valor{color:var(--tinta2);white-space:nowrap;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{color:var(--tinta2);font-weight:500} .num{text-align:right;white-space:nowrap}
+summary{cursor:pointer} #aviso{color:var(--tinta2)}
+</style>
+</head>
+<body>
+<main>
+<h1>Mis gastos · Smart Receipts</h1>
+<label>Cliente <select id="cliente"><option value="">Todos los clientes</option></select></label>
+<p id="aviso">Cargando…</p>
+<section class="cifras" id="cifras"></section>
+<section><h2>Gasto por categoría</h2><div id="categorias"></div></section>
+<section><h2>Productos</h2><table id="productos"></table></section>
+<section><h2>Últimos 10 recibos</h2><table id="recibos"></table></section>
+<section><h2>Estado del sistema</h2><div class="cifras" id="estado"></div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const eur = v => v.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cifra = (nombre, valor) => `<div class="cifra"><small>${nombre}</small><b>${valor}</b></div>`;
+const pedir = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
+
+async function cargar(){
+  const c = $("cliente").value, q = c ? "?cliente=" + encodeURIComponent(c) : "";
+  try{
+    const [r, recibos, e] = await Promise.all(
+      [pedir("/api/resumen"+q), pedir("/api/recibos"+q), pedir("/api/estado")]);
+    const sel = $("cliente");
+    sel.innerHTML = '<option value="">Todos los clientes</option>' + r.clientes.map(x =>
+      `<option value="${esc(x.card_token)}">${esc(x.card_token)} (${x.recibos} recibos)</option>`).join("");
+    if (c && !r.clientes.some(x => x.card_token === c)) sel.add(new Option(c, c));
+    sel.value = c;
+    $("cifras").innerHTML = cifra("Gasto total", eur(r.gasto_total)) +
+      cifra("Recibos", r.recibos) + cifra("Ticket medio", eur(r.ticket_medio));
+    const max = Math.max(...r.categorias.map(x => x.gasto), 1);
+    $("categorias").innerHTML = r.categorias.map(x => `
+      <div class="fila" title="${esc(x.nombre)}: ${eur(x.gasto)} (${(100*x.gasto/r.gasto_total).toFixed(1)} %)">
+        <span>${esc(x.nombre)}</span>
+        <div class="pista"><div class="barra" style="width:${75*x.gasto/max}%"></div><span class="valor">${eur(x.gasto)}</span></div>
+      </div>`).join("");
+    $("productos").innerHTML = '<tr><th>Producto</th><th class="num">Unidades</th><th class="num">Gasto</th></tr>' +
+      r.productos.map(p => `<tr><td>${esc(p.nombre)}</td><td class="num">${p.unidades}</td><td class="num">${eur(p.gasto)}</td></tr>`).join("");
+    if (!$("recibos").querySelector("details[open]"))
+      $("recibos").innerHTML = '<tr><th>Fecha</th><th>Comercio</th><th>Detalle</th><th class="num">Importe</th></tr>' +
+        recibos.map(t => `<tr><td>${new Date(t.pos_ts*1000).toLocaleString("es-ES")}</td><td>${esc(t.merchant_id)}</td>
+          <td><details><summary>${t.items.length} líneas</summary>${t.items.map(i =>
+          `${i.quantity} × ${esc(i.product ?? "Sin normalizar")} · ${eur(i.line_total)}`).join("<br>")}</details></td>
+          <td class="num">${eur(t.total_amount)}</td></tr>`).join("");
+    const ms = v => v == null ? "–" : Math.round(v) + " ms";
+    $("estado").innerHTML = cifra("Recibos conciliados", e.recibos) + cifra("Huérfanos", e.huerfanos) +
+      cifra("Latencia p50 (1 h)", ms(e.p50_ms)) + cifra("Latencia p95 (1 h)", ms(e.p95_ms));
+    $("aviso").textContent = "Datos sintéticos. Actualizado a las " + new Date().toLocaleTimeString("es-ES");
+  }catch(err){
+    $("aviso").textContent = "No se han podido cargar los datos (" + err.message + "). Se reintentará.";
+  }
+}
+$("cliente").addEventListener("change", () => { $("recibos").innerHTML = ""; cargar(); });
+cargar(); setInterval(cargar, 30000);
+</script>
+</body>
+</html>

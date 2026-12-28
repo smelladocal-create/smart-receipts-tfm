@@ -114,6 +114,21 @@ services:
     networks:
       - smart-receipts-net
 
+  api-dashboard:
+    build: ./api-dashboard
+    container_name: api-dashboard
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+      - minio
+    ports:
+      - "8000:8000"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    networks:
+      - smart-receipts-net
+
 volumes:
   mongo_data:
   minio_data:
