@@ -80,7 +80,7 @@ services:
       kafka-init:
         condition: service_completed_successfully
     environment:
-      RATE: "0.67"
+      RATE: "${RATE:-0.67}"
       ORPHAN_RATE: "0.05"
     networks:
       - smart-receipts-net

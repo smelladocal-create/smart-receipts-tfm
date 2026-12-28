@@ -1,0 +1,131 @@
+ Image smart-receipts-tfm-matching-engine Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 604B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 192B 0.1s done
+#2 DONE 0.2s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 1.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 5.68kB 0.0s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+#6 resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+#6 resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d 0.3s done
+#6 DONE 0.3s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY requirements.txt .
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt
+#9 CACHED
+
+#10 [5/5] COPY . .
+#10 DONE 0.4s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 0.8s done
+#11 exporting manifest sha256:d94f71009274def7a3fd993fe71528206e7942d26b188308356690f531310823 0.1s done
+#11 exporting config sha256:d9cc8e6800068bf1f541512d630c18bc0cb64deb1fd002e2b39e95a4e5f89e7b
+#11 exporting config sha256:d9cc8e6800068bf1f541512d630c18bc0cb64deb1fd002e2b39e95a4e5f89e7b 0.1s done
+#11 exporting attestation manifest sha256:176cfd0ebcccab51f65305efeaaab8d55cea426399aeee49eeb6320f6fd7427f
+#11 exporting attestation manifest sha256:176cfd0ebcccab51f65305efeaaab8d55cea426399aeee49eeb6320f6fd7427f 0.2s done
+#11 exporting manifest list sha256:94c85ec89dc27f70449a1b52085d22ea8f7cbc97f0543ed56ef3c18e31d6c2ee
+#11 exporting manifest list sha256:94c85ec89dc27f70449a1b52085d22ea8f7cbc97f0543ed56ef3c18e31d6c2ee 0.2s done
+#11 naming to docker.io/library/smart-receipts-tfm-matching-engine:latest
+#11 naming to docker.io/library/smart-receipts-tfm-matching-engine:latest 0.0s done
+#11 unpacking to docker.io/library/smart-receipts-tfm-matching-engine:latest
+#11 unpacking to docker.io/library/smart-receipts-tfm-matching-engine:latest 0.3s done
+#11 DONE 2.1s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.2s
+ Image smart-receipts-tfm-matching-engine Built 
+ Container kafka-broker Running 
+ Container hot-storage-mongo Running 
+ Container matching-engine Recreate 
+ Container matching-engine Recreated 
+ Container smart-receipts-tfm-kafka-init-1 Starting 
+ Container smart-receipts-tfm-kafka-init-1 Started 
+ Container smart-receipts-tfm-kafka-init-1 Waiting 
+ Container smart-receipts-tfm-kafka-init-1 Exited 
+ Container matching-engine Starting 
+ Container matching-engine Started 
+ Container simulator-tpv-bank Running 
+CPU: 4  Memoria: 7.7Gi
+
+=== EXPERIMENTO 1 (20:33) ===
+ Container smart-receipts-tfm-matching-engine-run-cafefe040d5a Creating 
+ Container smart-receipts-tfm-matching-engine-run-cafefe040d5a Created 
+EXPERIMENTO 1: tamaño de la ventana
+compras/s  ventana  precisión  cobertura  en_memoria(media/máx)
+    0.67      30s     99.92%     63.00%        22 / 38
+    0.67      60s     99.92%     94.96%        20 / 33
+    0.67     120s     99.91%     95.27%        26 / 40
+    0.67     300s     99.91%     96.26%        40 / 59
+    0.67     600s     99.85%     98.11%        55 / 75
+      50      30s     94.95%     60.31%      1701 / 2960
+      50      60s     96.32%     91.36%      1375 / 1698
+      50     120s     95.69%     91.34%      1739 / 2101
+      50     300s     94.55%     91.33%      2620 / 3039
+      50     600s     94.01%     92.55%      3388 / 4171
+
+=== EXPERIMENTO 2: precisión real, 10 minutos sin incidencias (20:35) ===
+ Container smart-receipts-tfm-matching-engine-run-329ace2bdbc8 Creating 
+ Container smart-receipts-tfm-matching-engine-run-329ace2bdbc8 Created 
+  pares                 386
+  correctos             386
+  erroneos              0
+  sin_emparejar         0
+  huerfanos_reales      16
+  huerfanos_detectados  16
+  huerfanos_emparejados 0
+  recibos_generados     386
+  precision_%           100.0
+  cobertura_%           100.0
+
+=== EXPERIMENTO 3: caída del motor durante 90 segundos (20:51) ===
+  motor detenido
+  motor arrancado
+ Container smart-receipts-tfm-matching-engine-run-87784410a1d3 Creating 
+ Container smart-receipts-tfm-matching-engine-run-87784410a1d3 Created 
+  pares                 202
+  correctos             202
+  erroneos              0
+  sin_emparejar         0
+  huerfanos_reales      13
+  huerfanos_detectados  13
+  huerfanos_emparejados 0
+  recibos_generados     202
+  precision_%           100.0
+  cobertura_%           100.0
+
+=== EXPERIMENTO 4: carga (21:01) ===
+  compras/s=10 recibos/s=9.6 p50=57.8ms p95=232.8ms p99=364.8ms
+matching-engine CPU=61.52% MEM=22.14MiB / 7.749GiB
+hot-storage-mongo CPU=98.60% MEM=305.7MiB / 7.749GiB
+kafka-broker CPU=67.69% MEM=691.2MiB / 7.749GiB
+  compras/s=50 recibos/s=19.7 p50=96753.8ms p95=121054ms p99=123621.2ms
+matching-engine CPU=157.87% MEM=42.91MiB / 7.749GiB
+hot-storage-mongo CPU=68.19% MEM=324.8MiB / 7.749GiB
+kafka-broker CPU=172.22% MEM=706.2MiB / 7.749GiB
+  compras/s=100 recibos/s=0.0 p50=undefinedms p95=undefinedms p99=undefinedms
+matching-engine CPU=174.83% MEM=68.86MiB / 7.749GiB
+hot-storage-mongo CPU=75.82% MEM=335.7MiB / 7.749GiB
+kafka-broker CPU=268.16% MEM=715.2MiB / 7.749GiB
+
+=== FIN (21:15) ===
